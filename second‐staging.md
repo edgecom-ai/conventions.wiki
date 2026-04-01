@@ -1,63 +1,58 @@
-<html><head></head><body><h1>Deploying to staging-v2</h1>
-<h2>Overview</h2>
-<p><code>staging-v2</code> is a second full-stack staging environment running in parallel with <code>staging</code> on the same GKE cluster. It has its own namespace, services, and subdomains — changes there do not affect <code>staging</code>.</p>
+# Portal Preview Environments
 
-Environment | Branch | Subdomain pattern | Namespace
--- | -- | -- | --
-staging | stage | <service>.edgecomenergy.net | staging
-staging-v2 | stage-v2 | <service>.v2.edgecomenergy.net | staging-v2
+## Overview
 
-| URL                                           | Service        | CI workflow ready |
-|-----------------------------------------------|----------------|:-----------------:|
-| https://admin.v2.edgecomenergy.net            | admin          | ✅                |
-| https://alberta.v2.edgecomenergy.net          | alberta        | ⬜                |
-| https://analyzer.v2.edgecomenergy.net         | analyzer       | ⬜                |
-| https://api.v2.edgecomenergy.net              | core           | ✅                |
-| https://btrack.v2.edgecomenergy.net           | btrack         | ✅                |
-| https://copilot.v2.edgecomenergy.net          | copilot        | ⬜                |
-| https://core.v2.edgecomenergy.net             | core (gRPC)    | ✅                |
-| https://demo.v2.edgecomenergy.net             | portal         | ✅                |
-| https://drms.v2.edgecomenergy.net             | core           | ✅                |
-| https://edi.v2.edgecomenergy.net              | edi            | ⬜                |
-| https://ieso.v2.edgecomenergy.net             | ptrack         | ✅                |
-| https://north-stone.v2.edgecomenergy.net      | north-stone    | ⬜                |
-| https://notif-center.v2.edgecomenergy.net     | notif-center   | ⬜                |
-| https://notification.v2.edgecomenergy.net     | notification   | ⬜                |
-| https://peak-perf.v2.edgecomenergy.net        | peak-perf      | ⬜                |
-| https://portal.v2.edgecomenergy.net           | portal         | ✅                |
-| https://ptrack.v2.edgecomenergy.net           | ptrack         | ✅                |
-| https://report.v2.edgecomenergy.net           | reports-portal | ✅                |
-| https://weather.v2.edgecomenergy.net          | weather        | ⬜                |
+Preview environments are isolated portal deployments running inside the `staging` namespace. Each preview has its own URL and gets its own build — but all API calls go to the shared `staging` backend.
 
+| Environment | Branch      | URL                                          | Namespace |
+|-------------|-------------|----------------------------------------------|-----------|
+| staging     | `stage`     | https://portal.edgecomenergy.net             | staging   |
+| feat1       | `env/feat1` | https://portal.feat1.v2.edgecomenergy.net    | staging   |
+| feat2       | `env/feat2` | https://portal.feat2.v2.edgecomenergy.net    | staging   |
 
-<h2>How to deploy</h2>
-<p>Push your branch to <code>stage-v2</code> in your service repo:</p>
-<pre><code class="language-bash">git checkout -b stage-v2
-git push origin stage-v2
-</code></pre>
-<p>The GitHub Actions workflow (<code>.github/workflows/release-staging-v2.yml</code>) will:</p>
-<ol>
-<li>Build a Docker image tagged <code>v2-&lt;git-sha&gt;</code></li>
-<li>Push it to Artifact Registry</li>
-<li>Deploy to the <code>staging-v2</code> namespace via <code>kubectl set image</code></li>
-</ol>
-<h2>Image tagging</h2>
-<p>Each <code>stage-v2</code> push produces a uniquely tagged image: <code>&lt;service&gt;:v2-&lt;sha&gt;</code>. This is separate from the <code>latest</code> tag used by <code>staging</code>, so the two environments never share or clobber each other's images.</p>
-<h2>Keeping stage-v2 up to date</h2>
-<p><code>stage-v2</code> does not auto-sync from <code>stage</code>. You manage it manually:</p>
-<pre><code class="language-bash"># Bring stage-v2 up to date with stage
-git checkout stage-v2
+## How to deploy
+
+Check out the branch for your preview environment and push your changes:
+```bash
+# For feat1
+git checkout env/feat1
+git add .
+git commit -m "your message"
+git push origin env/feat1
+
+# For feat2
+git checkout env/feat2
+git add .
+git commit -m "your message"
+git push origin env/feat2
+```
+
+The GitHub Actions workflow (`.github/workflows/env-deploy.yml`) will:
+1. Build a Docker image tagged `preview-<env>-<git-sha>`
+2. Push it to Artifact Registry
+3. Update `portal-feat1` or `portal-feat2` deployment via `kubectl set image`
+4. Restart the deployment to pick up the new image
+
+## Image tagging
+
+Each push produces a uniquely tagged image: `portal:preview-feat1-<sha>`. This is completely separate from the `latest` tag used by `staging`, so preview builds never affect the main staging environment.
+
+## Keeping your branch up to date
+
+Preview branches do not auto-sync from `stage`. Merge manually when you need the latest staging code:
+```bash
+git checkout env/feat1
 git merge stage
-git push origin stage-v2
-</code></pre>
-<p>Or rebase if you prefer a clean history:</p>
-<pre><code class="language-bash">git rebase stage
-git push origin stage-v2 --force-with-lease
-</code></pre>
-<h2>URLs</h2>
-<p>All <code>staging-v2</code> services are available at <code>*.v2.edgecomenergy.net</code>. For example:</p>
-<ul>
-<li>Portal → https://portal.v2.edgecomenergy.net</li>
-<li>API → https://api.v2.edgecomenergy.net</li>
-<li>pTrack → https://ptrack.v2.edgecomenergy.net</li>
-</ul>
+git push origin env/feat1
+```
+
+Or rebase for a clean history:
+```bash
+git rebase stage
+git push origin env/feat1 --force-with-lease
+```
+
+## URLs
+
+- feat1 → https://portal.feat1.v2.edgecomenergy.net
+- feat2 → https://portal.feat2.v2.edgecomenergy.net
