@@ -20,6 +20,7 @@ The basic idea:
 - Use `git fetch` before making branch decisions.
 - Prefer `git rebase` over `git merge`.
 - Avoid plain `git pull`; it can create merge commits if configured differently.
+- In GitHub PRs, do not use merge commits.
 - Use `--force-with-lease` after rebasing a branch that was already pushed.
 - Do not use plain `--force`.
 - Make sure your working tree is clean before rebasing or recreating branches.
@@ -38,9 +39,26 @@ git config --global rebase.autoStash true # auto-stash local changes during reba
 git config --global fetch.prune true      # remove old remote branch references
 ```
 
+## GitHub PR Merge Method
+
+When merging a GitHub PR, do not choose `Create a merge commit`.
+
+Use these GitHub merge options:
+
+| PR direction | GitHub merge option |
+| ------------ | ------------------- |
+| `stage` -> `main` | `Rebase and merge` |
+| feature / fix / other branch -> `stage` | `Squash and merge` or `Rebase and merge` |
+
+Use `Squash and merge` when the branch has temporary or work-in-progress commits and the PR should become one clean commit.
+
+Use `Rebase and merge` when the commits are already clean and worth keeping separately.
+
 ## After Publish
 
 Use this after production publish.
+
+For the GitHub PR from `stage` to `main`, use `Rebase and merge`, not `Create a merge commit`.
 
 Goal: make `stage` match the latest published `main`.
 
@@ -81,6 +99,8 @@ git push -u origin your-feature # create the remote branch and track it
 ## Before PR Creation
 
 Use this before opening a PR or after `stage` changes.
+
+For PRs into `stage`, use `Squash and merge` or `Rebase and merge`, not `Create a merge commit`.
 
 Goal: replay your branch on top of the latest `stage`.
 
@@ -251,7 +271,7 @@ git checkout -B stage origin/stage       # recreate local stage from remote stag
 
 ## Optional: Clean Up Commits Before PR
 
-Use this only when you want to polish local commit history before review, such as squashing noisy commits or fixing commit messages.
+Use this only when you want to polish local commit history before review, such as squashing temporary commits or fixing commit messages.
 
 ```sh
 git fetch origin --prune                         # get the latest remote branch info
